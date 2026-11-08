@@ -292,6 +292,9 @@ SolidCraft changes:
   jumped back when the drag ended, and one opened on another screen did not come forward with
   its parent (#22313). A window with an explicit parent
   (`WindowAttributes::with_parent_window`) is a child window as in winit.
+- `src/platform_impl/ios/window.rs`: `inner_size` is the whole window, as `Resized` reports it
+  (winit 0.31's `surface_size`), not the safe area; eframe 0.37 sizes its surface from it on
+  every resize, and a surface the size of the safe area was stretched over the whole screen.
 
 ## occt-capi (MIT OR Apache-2.0; Open CASCADE itself LGPL-2.1-only WITH OCCT-exception-1.0)
 
