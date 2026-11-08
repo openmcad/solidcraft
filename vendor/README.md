@@ -303,6 +303,9 @@ SolidCraft changes:
   any other screen the pointer jumped far away between the press and its release, so egui saw no
   click and the application bar's tabs, their close buttons and its other buttons did nothing
   there. Test: `a_mouse_moved_event_this_process_posted_reports_where_the_pointer_is`.
+- `src/platform_impl/ios/window.rs`: `inner_size` is the whole window, as `Resized` reports it
+  (winit 0.31's `surface_size`), not the safe area; eframe 0.37 sizes its surface from it on
+  every resize, and a surface the size of the safe area was stretched over the whole screen.
 
 ## occt-capi (MIT OR Apache-2.0; Open CASCADE itself LGPL-2.1-only WITH OCCT-exception-1.0)
 
