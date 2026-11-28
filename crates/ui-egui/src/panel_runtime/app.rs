@@ -1731,7 +1731,8 @@ impl crate::SolveApp {
         } else {
             None
         };
-        let cards = if !self.embedded {
+        // A host that hides the ribbon (`show_toolbar`) keeps no room for it either.
+        let cards = if !self.embedded && self.ui.show_toolbar {
             let cards = crate::toolbar::shell_cards(self, placement);
             placement.min.y = cards.bottom.min(placement.bottom()).max(placement.top());
             vec![cards.workspace, cards.ribbon]
