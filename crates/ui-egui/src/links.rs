@@ -6,6 +6,9 @@
 //! The title bar's pills follow two preferences (Preferences › General › Community, both on by
 //! default). The small × inside a pill turns its preference off. The Help menu, About and the start
 //! page keep their links whatever those preferences say.
+//!
+//! An app that ships the engine under its own name sends Donate to its own page, or hides it in
+//! every place ([`set_donate_url`]) where its app store allows no link to outside payments.
 
 use crate::SolveApp;
 use crate::prefs::Prefs;
@@ -77,8 +80,28 @@ pub const LINKS: &[Link] = &[
     },
 ];
 
+static DONATE_URL: std::sync::RwLock<Option<&'static str>> = std::sync::RwLock::new(Some(KOFI_URL));
+
+/// Where Donate leads from now on; `None` takes it out of the title bar, the Help menu, About and
+/// the start page.
+pub fn set_donate_url(url: Option<&'static str>) {
+    *DONATE_URL.write().unwrap_or_else(std::sync::PoisonError::into_inner) = url;
+}
+
+impl Link {
+    /// The page this link opens in this app; `None` for a Donate the app hides.
+    pub fn page(&self) -> Option<&'static str> {
+        if self.id == "kofi" { *DONATE_URL.read().unwrap_or_else(std::sync::PoisonError::into_inner) } else { Some(self.url) }
+    }
+}
+
+/// The links this app shows, in [`LINKS`] order: what every place lists.
+pub fn shown() -> impl Iterator<Item = &'static Link> {
+    LINKS.iter().filter(|l| l.page().is_some())
+}
+
 pub fn by_id(id: &str) -> Option<&'static Link> {
-    LINKS.iter().find(|l| l.id == id)
+    shown().find(|l| l.id == id)
 }
 
 /// Open `url` in the system browser, as the Help menu's Documentation does.
@@ -88,12 +111,12 @@ pub fn open(ctx: &egui::Context, url: &str) {
 
 /// Open the link `id`; false for an id that is not in [`LINKS`].
 pub fn run(ctx: &egui::Context, id: &str) -> bool {
-    by_id(id).map(|l| open(ctx, l.url)).is_some()
+    by_id(id).and_then(Link::page).map(|url| open(ctx, url)).is_some()
 }
 
 /// The links whose title bar pill is on.
 pub fn title_bar(app: &SolveApp) -> impl Iterator<Item = &'static Link> + '_ {
-    LINKS.iter().filter(|l| (l.shown)(&app.preferences))
+    shown().filter(|l| (l.shown)(&app.preferences))
 }
 
 /// The title bar's pills, left to right; `wide` gives the named ones their name.
