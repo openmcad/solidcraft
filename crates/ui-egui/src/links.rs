@@ -8,7 +8,8 @@
 //! page keep their links whatever those preferences say.
 //!
 //! An app that ships the engine under its own name sends Donate to its own page, or hides it in
-//! every place ([`set_donate_url`]) where its app store allows no link to outside payments.
+//! every place ([`set_donate_url`]) where its app store allows no link to outside payments, and names
+//! its own project in Donate's texts ([`set_donate_name`]).
 
 use crate::SolveApp;
 use crate::prefs::Prefs;
@@ -88,6 +89,26 @@ pub fn set_donate_url(url: Option<&'static str>) {
     *DONATE_URL.write().unwrap_or_else(std::sync::PoisonError::into_inner) = url;
 }
 
+static DONATE_NAME: std::sync::RwLock<Option<&'static str>> = std::sync::RwLock::new(None);
+
+/// The project an app's own Donate supports: its name takes SolidCraft's place in Donate's menu
+/// entry and tooltip ("Support SolidCraft on Ko-fi…"), in every language. `None` keeps SolidCraft.
+pub fn set_donate_name(name: Option<&'static str>) {
+    *DONATE_NAME.write().unwrap_or_else(std::sync::PoisonError::into_inner) = name;
+}
+
+/// `text`, one of `link`'s messages in some language, naming the project the app's Donate supports.
+pub fn named(link: &Link, text: &'static str) -> &'static str {
+    let Some(name) = *DONATE_NAME.read().unwrap_or_else(std::sync::PoisonError::into_inner) else { return text };
+    if link.id != "kofi" || !text.contains("SolidCraft") {
+        return text;
+    }
+    // shortcut: one leaked copy per language's text, keyed by that text; a host sets the name once, at launch.
+    static NAMED: std::sync::Mutex<std::collections::BTreeMap<&'static str, &'static str>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+    let mut named = NAMED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    named.entry(text).or_insert_with(|| Box::leak(text.replace("SolidCraft", name).into_boxed_str()))
+}
+
 impl Link {
     /// The page this link opens in this app; `None` for a Donate the app hides.
     pub fn page(&self) -> Option<&'static str> {
@@ -127,7 +148,7 @@ pub fn pills(app: &SolveApp, wide: bool) -> Vec<solidcraft_ui_kit::app_bar::Pill
             icon: l.icon,
             label: if l.named { solidcraft_ui_text::tr_by_id(l.button) } else { "" },
             labelled: l.named && wide,
-            tip: solidcraft_ui_text::tr_by_id(l.tip),
+            tip: named(l, solidcraft_ui_text::tr_by_id(l.tip)),
             hide_tip: solidcraft_ui_text::tr_by_id(l.hide_tip),
             name: solidcraft_ui_text::tr_by_id(l.name),
             hide_name: solidcraft_ui_text::tr_by_id(l.hide_name),

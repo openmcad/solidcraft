@@ -430,7 +430,7 @@ fn control<'a>(app: &'a SolveApp, id: &'a str, version: &'a str) -> Control<'a> 
                         icon: link.icon,
                         label: if link.named { app.tr_by_id(link.button) } else { "" },
                         labelled: link.named,
-                        tip: app.tr_by_id(link.tip),
+                        tip: crate::links::named(link, app.tr_by_id(link.tip)),
                         hide_tip: tr!(app, "app_bar.hide_tip"),
                         name: app.tr_by_id(link.name),
                         hide_name: app.tr_by_id(link.hide_name),
